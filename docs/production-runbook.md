@@ -85,6 +85,10 @@ systemctl --user disable --now cortico-box-shutdown.timer   # 定时器只针对
 
 自建服务：克隆 `zhiyuHD/terrarium-server`，按 README 建库、`pack-release` 打包、`box-release install/activate` 上线，并把 `worlds.terrarium.leaderboardUrl` 指向自有 HTTPS 域名。校验桥 `bridge/legacy-src/` 必须与客户端版本同步，否则新字段一律被判 `Invalid report`。
 
+## 论坛归档
+
+论坛与最终榜单已做成只读静态站：<https://zhiyuHD.github.io/terrarium-archive/>，源在 `zhiyuHD/terrarium-archive`，`docs/` 为 Pages 发布目录，`tools/build.mjs` 从数据库快照生成。论坛库快照留在部署机的 `data/archive-2026-11-14/forum.sqlite`；原始数据库尚未公开。改版式后重新生成：`TERRARIUM_FORUM_DB=<快照> TERRARIUM_BOARDS=<榜单 JSON> node tools/build.mjs`。
+
 ## 部署目录与数据
 
 ```text
