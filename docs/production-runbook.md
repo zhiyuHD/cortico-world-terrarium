@@ -74,7 +74,16 @@ systemctl --user cat cortico-box-shutdown.service         # 执行的脚本
 tail -n 5 /home/zhiyu/services/cortico-box/data/shutdown.log
 ```
 
-`stop-at-shutdown.sh` 停止 `cortico-box.service` 并 `disable`，重启后不会自动拉起。恢复服务：
+停服后域名仍由告别 stub 应答，告诉还连上来的客户端服务器已停、请开离线模式；它不碰数据库，进程约 40 MB：
+
+```sh
+systemctl --user status cortico-box-farewell.service
+systemctl --user disable --now cortico-box-farewell.service   # 彻底静默
+```
+
+`GET /health` 返回 `releaseId: farewell-2026-11-14`；`/api/announcements` 给一条公告；WebSocket 握手后推送协议公告，上报一律回 410。源码在服务端仓库 `scripts/farewell-stub.mjs`，说明见 `docs/farewell.md`。重开正式服务前先停掉它，否则 8787 端口冲突。
+
+恢复服务：
 
 ```sh
 systemctl --user enable --now cortico-box.service
