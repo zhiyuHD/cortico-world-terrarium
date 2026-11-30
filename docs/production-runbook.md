@@ -83,6 +83,8 @@ systemctl --user disable --now cortico-box-farewell.service   # 彻底静默
 
 `GET /health` 返回 `releaseId: farewell-2026-11-14`；`/api/announcements` 给一条公告；WebSocket 握手后推送协议公告，上报一律回 410。源码在服务端仓库 `scripts/farewell-stub.mjs`，说明见 `docs/farewell.md`。重开正式服务前先停掉它，否则 8787 端口冲突。
 
+`box-hk.d0nk.top` 与 `cortico-box.zhiyuhub.top` 是同一台机器的两条入口。前者的 Caddy 在 `192.168.22.140`：`/` 与 `/api/*` 都转到 `127.0.0.1:8787`（指向本机 8787 的 ssh 隧道），`/tat/*` 直连 `192.168.22.219:8095`。曾经有一条 `reverse_proxy /api/* 127.0.0.1:8099` 把接口劫持到一个 `gh-hvh` 应用，导致客户端拿不到公告；该应用与 `gh-hvh-cert.timer` 已停用并 disable，Caddy 配置备份在 `/etc/caddy/Caddyfile.bak.farewell-*`。需要它回来时：`systemctl enable --now gh-hvh.service gh-hvh-cert.timer`，并在 Caddyfile 里恢复那条规则。
+
 恢复服务：
 
 ```sh
