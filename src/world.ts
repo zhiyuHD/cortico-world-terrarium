@@ -529,7 +529,7 @@ export class TerrariumWorld implements World {
     return { ...ownership, ...pauseInfo(state, this.now()), guide: guideHint(state), plants: state.plants.length, seeds: state.seeds.length, bugs: state.bugs.length, moisture: { min: Math.min(...state.soil.map(c => c.moisture)), max: Math.max(...state.soil.map(c => c.moisture)) }, dryCells: state.soil.filter(c => { const p = [...state.plants, ...state.seeds].find(p => p.x === c.x && p.y === c.y); return c.moisture < (p ? TERRARIUM_PLANT_REQUIREMENTS[p.species].minMoisture : 30); }).map(c => ({ x: c.x, y: c.y })), lowHealth: state.plants.filter(p => p.health <= 40).map(p => p.id) };
   }
   private view(habitat: 'land' | 'water') {
-    const status = this.ownership(habitat);
+    const status = { ...this.ownership(habitat), offline: this.offline.enabled };
     if (!status.claimed) return { ...status, claimed: false as const };
     return { ...status, ...pauseInfo(habitat === 'land' ? this.current() : this.currentWater(), this.now()), claimed: true as const, state: { ...(habitat === 'land' ? this.snapshot() : { ...structuredClone(this.currentWater()), care: waterCare(this.currentWater(), this.now(), this.opts.timezone), habitat: 'water' as const, phase: phase(this.now(), this.opts.timezone) }), development: development(habitat === 'land' ? this.current() : this.currentWater()), returnReport: this.returnReports[habitat], scoreHistory: recentScores(habitat === 'land' ? this.current() : this.currentWater(), this.now()) } };
   }
