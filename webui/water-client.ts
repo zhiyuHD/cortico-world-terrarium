@@ -38,9 +38,9 @@ export function mountWater(ctx: WebUiPanelContext): void {
   card.body.append(title, status, sync.el, canvas, details, diagnosis, deathHistory.el, grid, careControls.el, progression.el, replayContainer, history, scoreChart, refresh, createFeedbackControls(ctx)); ctx.root.append(card.el);
   const load = async (): Promise<void> => {
     try {
-      const response = await ctx.invoke<{ sync: TerrariumSyncStatus; claimed: boolean; id?: string; state?: AquariumState & AquariumFrame & { care: ReturnType<typeof waterCare>; returnReport?: ReturnReport; scoreHistory: { recordedAtMs: number; score: number | null }[] } }>('state');
+      const response = await ctx.invoke<{ sync: TerrariumSyncStatus; offline?: boolean; claimed: boolean; id?: string; state?: AquariumState & AquariumFrame & { care: ReturnType<typeof waterCare>; returnReport?: ReturnReport; scoreHistory: { recordedAtMs: number; score: number | null }[] } }>('state');
       if (ctx.signal.aborted) return;
-      sync.update(response.sync, response.claimed);
+      sync.update(response.sync, response.claimed, response.offline);
       for (const el of [progression.el, canvas, details, diagnosis, deathHistory.el, grid, careControls.el, replayContainer, history, scoreChart]) el.hidden = !response.claimed;
       if (!response.claimed || !response.state) { status.textContent = zh ? '未认领 · 用 terrarium_claim 认领水箱，先种少量水草、放少量鱼。夜间水草等天亮再生长。' : 'Unclaimed · Use terrarium_claim. Start with a few plants and fish; plants wait for daylight.'; return; }
       const state = response.state;

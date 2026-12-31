@@ -29,6 +29,9 @@ it('stops every network request, keeps working locally and remembers the choice'
     const enabled = await call('terrarium_offline', { action: 'enable' });
     expect(enabled).toMatchObject({ offline: true, disabled: expect.arrayContaining([expect.objectContaining({ feature: 'report' })]), stillWorks: expect.arrayContaining(['模拟与存档']) });
     const settled = requests;
+    for (const panel of ['garden', 'water']) {
+      expect(await world.webUi().invoke!(panel, 'state', [])).toMatchObject({ offline: true });
+    }
     expect((await call('terrarium_sync')).offline).toBe(true);
     expect((await call('terrarium_leaderboard', { habitat: 'land' })).offline).toBe(true);
     expect((await call('terrarium_forum_read', {}))?.offline).toBe(true);
@@ -49,6 +52,7 @@ it('stops every network request, keeps working locally and remembers the choice'
     expect(requests).toBe(settled);
 
     expect(await restarted('terrarium_offline', { action: 'disable' })).toMatchObject({ offline: false, disabled: [] });
+    expect(await world.webUi().invoke!('garden', 'state', [])).toMatchObject({ offline: false });
     await restarted('terrarium_sync');
     expect(requests).toBeGreaterThan(settled);
     expect(JSON.parse(await readFile(join(dir, 'land', 'offline.json'), 'utf8'))).toEqual({ enabled: false });

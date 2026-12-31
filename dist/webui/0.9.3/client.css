@@ -135,6 +135,12 @@
 .terrarium-sync[data-state=error] {
   background: color-mix(in srgb, #d16b39 13%, transparent);
 }
+.terrarium-sync[data-state=offline] {
+  background: color-mix(in srgb, #2d9960 14%, transparent);
+}
+.terrarium-sync[data-state=offline] button[hidden] {
+  display: none;
+}
 .terrarium-sync[data-state=syncing] {
   opacity: .75;
 }

@@ -76,9 +76,9 @@ function mount(ctx: WebUiPanelContext): void {
   ctx.root.appendChild(card.el);
   const load = async (): Promise<void> => {
     try {
-      const response = await ctx.invoke<{ sync: TerrariumSyncStatus; claimed: boolean; id?: string; state?: SceneState & TerrariumState & { care: ReturnType<typeof landCare>; returnReport?: ReturnReport; scoreHistory: { recordedAtMs: number; score: number | null }[] } }>('state');
+      const response = await ctx.invoke<{ sync: TerrariumSyncStatus; offline?: boolean; claimed: boolean; id?: string; state?: SceneState & TerrariumState & { care: ReturnType<typeof landCare>; returnReport?: ReturnReport; scoreHistory: { recordedAtMs: number; score: number | null }[] } }>('state');
       if (ctx.signal.aborted) return;
-      sync.update(response.sync, response.claimed);
+      sync.update(response.sync, response.claimed, response.offline);
       watering.update(response.claimed);
       const state = response.state;
       for (const el of [merchant.el, progression.el, canvas, replayContainer, details, diagnosis, deathHistory.el, habitat, careControls.el, historyTitle, select, chart, scoreChart]) el.hidden = !response.claimed;

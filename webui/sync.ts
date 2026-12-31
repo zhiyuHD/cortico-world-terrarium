@@ -6,21 +6,41 @@ export function createSyncControls(ctx: WebUiPanelContext, reload: () => Promise
   const el = ctx.ui.h('div', 'terrarium-sync');
   const status = ctx.ui.h('div', 'terrarium-sync-status');
   status.setAttribute('role', 'status');
-  let busy = false, available = false;
+  let busy = false, available = false, generation = 0;
   const button = ctx.ui.button(zh ? '立即完整同步' : 'Sync full snapshot', { size: 'sm', onClick: () => { void sync(); } });
   const sync = async (): Promise<void> => {
     if (busy || !available) return;
+    const request = generation;
     busy = true; button.disabled = true; el.dataset.state = 'syncing';
     status.textContent = zh ? '上报中…' : 'Uploading…';
-    try { await ctx.invoke('sync'); busy = false; await reload(); }
-    catch (error) { if (!ctx.signal.aborted) { el.dataset.state = 'error'; status.textContent = error instanceof Error ? error.message : String(error); } }
-    finally { busy = false; button.disabled = !available; }
+    try {
+      await ctx.invoke('sync');
+      if (ctx.signal.aborted || request !== generation) return;
+      busy = false;
+      await reload();
+    } catch (error) {
+      if (!ctx.signal.aborted && request === generation) {
+        el.dataset.state = 'error';
+        status.textContent = error instanceof Error ? error.message : String(error);
+      }
+    } finally {
+      if (request === generation) { busy = false; button.disabled = !available; }
+    }
   };
   el.append(status, button);
-  return { el, update(value: TerrariumSyncStatus, claimed: boolean): void {
+  return { el, update(value: TerrariumSyncStatus, claimed: boolean, offline = false): void {
     if (ctx.signal.aborted) return;
-    available = claimed && value.state !== 'disabled';
+    button.hidden = offline;
+    available = !offline && claimed && value.state !== 'disabled';
     button.disabled = busy || !available;
+    if (offline) {
+      // Invalidate an in-flight upload even if the user switches back online before it settles.
+      generation++;
+      busy = false;
+      el.dataset.state = 'offline';
+      status.textContent = zh ? '离线模式 · 本地运行正常' : 'Offline mode · Running locally';
+      return;
+    }
     if (busy) return;
     el.dataset.state = value.state;
     const labels = zh

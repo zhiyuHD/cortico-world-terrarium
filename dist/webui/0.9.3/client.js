@@ -709,35 +709,47 @@ function createSyncControls(ctx, reload) {
   const el = ctx.ui.h("div", "terrarium-sync");
   const status = ctx.ui.h("div", "terrarium-sync-status");
   status.setAttribute("role", "status");
-  let busy = false, available = false;
+  let busy = false, available = false, generation = 0;
   const button = ctx.ui.button(zh ? "\u7ACB\u5373\u5B8C\u6574\u540C\u6B65" : "Sync full snapshot", { size: "sm", onClick: () => {
     void sync();
   } });
   const sync = async () => {
     if (busy || !available) return;
+    const request = generation;
     busy = true;
     button.disabled = true;
     el.dataset.state = "syncing";
     status.textContent = zh ? "\u4E0A\u62A5\u4E2D\u2026" : "Uploading\u2026";
     try {
       await ctx.invoke("sync");
+      if (ctx.signal.aborted || request !== generation) return;
       busy = false;
       await reload();
     } catch (error) {
-      if (!ctx.signal.aborted) {
+      if (!ctx.signal.aborted && request === generation) {
         el.dataset.state = "error";
         status.textContent = error instanceof Error ? error.message : String(error);
       }
     } finally {
-      busy = false;
-      button.disabled = !available;
+      if (request === generation) {
+        busy = false;
+        button.disabled = !available;
+      }
     }
   };
   el.append(status, button);
-  return { el, update(value, claimed) {
+  return { el, update(value, claimed, offline = false) {
     if (ctx.signal.aborted) return;
-    available = claimed && value.state !== "disabled";
+    button.hidden = offline;
+    available = !offline && claimed && value.state !== "disabled";
     button.disabled = busy || !available;
+    if (offline) {
+      generation++;
+      busy = false;
+      el.dataset.state = "offline";
+      status.textContent = zh ? "\u79BB\u7EBF\u6A21\u5F0F \xB7 \u672C\u5730\u8FD0\u884C\u6B63\u5E38" : "Offline mode \xB7 Running locally";
+      return;
+    }
     if (busy) return;
     el.dataset.state = value.state;
     const labels = zh ? { disabled: "\u516C\u5F00\u4E0A\u62A5\u5DF2\u5173\u95ED", idle: "\u5C1A\u672A\u4E0A\u62A5", syncing: "\u4E0A\u62A5\u4E2D\u2026", synced: "\u6700\u8FD1\u4E0A\u62A5\u6210\u529F", error: "\u4E0A\u62A5\u5931\u8D25" } : { disabled: "Public reporting disabled", idle: "No report yet", syncing: "Uploading\u2026", synced: "Last upload succeeded", error: "Upload failed" };
@@ -3429,7 +3441,7 @@ function mountWater(ctx) {
     try {
       const response = await ctx.invoke("state");
       if (ctx.signal.aborted) return;
-      sync.update(response.sync, response.claimed);
+      sync.update(response.sync, response.claimed, response.offline);
       for (const el of [progression.el, canvas, details, diagnosis, deathHistory.el, grid, careControls.el, replayContainer, history, scoreChart]) el.hidden = !response.claimed;
       if (!response.claimed || !response.state) {
         status.textContent = zh ? "\u672A\u8BA4\u9886 \xB7 \u7528 terrarium_claim \u8BA4\u9886\u6C34\u7BB1\uFF0C\u5148\u79CD\u5C11\u91CF\u6C34\u8349\u3001\u653E\u5C11\u91CF\u9C7C\u3002\u591C\u95F4\u6C34\u8349\u7B49\u5929\u4EAE\u518D\u751F\u957F\u3002" : "Unclaimed \xB7 Use terrarium_claim. Start with a few plants and fish; plants wait for daylight.";
@@ -3554,7 +3566,7 @@ function mount(ctx) {
     try {
       const response = await ctx.invoke("state");
       if (ctx.signal.aborted) return;
-      sync.update(response.sync, response.claimed);
+      sync.update(response.sync, response.claimed, response.offline);
       watering.update(response.claimed);
       const state = response.state;
       for (const el of [merchant.el, progression.el, canvas, replayContainer, details, diagnosis, deathHistory.el, habitat, careControls.el, historyTitle, select, chart, scoreChart]) el.hidden = !response.claimed;
